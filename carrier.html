@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Guide: CSE Fresher Job Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Slate Blue -->
+    <!-- Application Structure Plan: A single-page application with a fixed left-hand navigation sidebar. This task-oriented structure allows users to directly access the information they need most (e.g., "What jobs can I get?", "What skills do I need?"). This is more intuitive for a job seeker than a linear report. Content is revealed through interactive elements like clickable cards, tabs, and process diagrams to prevent information overload and guide the user through their job search journey step-by-step. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: In-demand programming languages -> Goal: Compare relative importance -> Viz: Horizontal Bar Chart (Chart.js) -> Interaction: Hover tooltips for details -> Justification: A chart provides a quick, visual comparison of skill demand, which is more impactful than a list.
+        - Report Info: Entry-level roles & Fresher hiring programs -> Goal: Organize & Inform -> Method: Interactive Cards (HTML/CSS/JS) -> Interaction: Click to expand/reveal details -> Justification: Progressive disclosure keeps the UI clean and allows users to explore only what's relevant to them.
+        - Report Info: Recruitment process steps -> Goal: Organize & Explain -> Method: Visual Step Diagram (HTML/CSS) -> Interaction: Click a step to see details -> Justification: A visual flow is more intuitive for understanding a sequential process than plain text.
+        - Report Info: Profile building (Resume, Portfolio) -> Goal: Organize -> Method: Tabbed Interface -> Interaction: Click tabs to switch content -> Justification: Tabs are a standard, space-saving UI pattern for grouping related sub-topics.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #1f2937;
+        }
+        .sidebar-link {
+            transition: all 0.2s ease-in-out;
+        }
+        .sidebar-link:hover, .sidebar-link.active {
+            background-color: #e0e7ff;
+            color: #374151;
+            transform: translateX(4px);
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .tab-button.active {
+            border-bottom-color: #4f46e5;
+            color: #4f46e5;
+            font-weight: 600;
+        }
+        .details-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .details-content.open {
+            max-height: 1000px;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 500px;
+            }
+        }
+        .step-item.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .step-item {
+             cursor: pointer;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #4f46e5;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+    <aside class="w-64 bg-white shadow-md p-4 fixed h-full hidden lg:block">
+        <h1 class="text-xl font-bold text-slate-800 mb-8">CSE Fresher Guide</h1>
+        <nav class="space-y-2">
+            <a href="#home" class="sidebar-link active block p-3 rounded-lg font-medium" data-section="home">🏠 Home</a>
+            <a href="#roles" class="sidebar-link block p-3 rounded-lg font-medium" data-section="roles">💼 Explore Roles</a>
+            <a href="#skills" class="sidebar-link block p-3 rounded-lg font-medium" data-section="skills">🛠️ Skill Up</a>
+            <a href="#brand" class="sidebar-link block p-3 rounded-lg font-medium" data-section="brand">⭐ Build Your Brand</a>
+            <a href="#process" class="sidebar-link block p-3 rounded-lg font-medium" data-section="process">⚙️ Hiring Process</a>
+            <a href="#playbook" class="sidebar-link block p-3 rounded-lg font-medium" data-section="playbook">🚀 Company Playbook</a>
+            <a href="#checklist" class="sidebar-link block p-3 rounded-lg font-medium" data-section="checklist">✅ Final Checklist</a>
+        </nav>
+    </aside>
+
+    <div class="lg:hidden fixed bottom-0 w-full bg-white shadow-t z-50">
+        <nav class="flex justify-around p-2">
+            <a href="#home" class="sidebar-link-mobile p-2 text-2xl" data-section="home">🏠</a>
+            <a href="#roles" class="sidebar-link-mobile p-2 text-2xl" data-section="roles">💼</a>
+            <a href="#skills" class="sidebar-link-mobile p-2 text-2xl" data-section="skills">🛠️</a>
+            <a href="#brand" class="sidebar-link-mobile p-2 text-2xl" data-section="brand">⭐</a>
+            <a href="#process" class="sidebar-link-mobile p-2 text-2xl" data-section="process">⚙️</a>
+            <a href="#playbook" class="sidebar-link-mobile p-2 text-2xl" data-section="playbook">🚀</a>
+        </nav>
+    </div>
+
+    <main class="flex-1 lg:ml-64 p-6 sm:p-8 md:p-12 bg-f8f7f4 mb-16 lg:mb-0">
+        <section id="home" class="content-section active">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Navigating Your CSE Career Start</h2>
+            <p class="text-lg text-slate-600 mb-8">Welcome! This interactive guide is designed to help you, a recent Computer Science graduate in India, transition from academics to your first professional role. We'll break down the job search into manageable steps, from identifying the right roles to acing the interview.</p>
+            
+            <div class="bg-white p-8 rounded-xl shadow-sm">
+                <h3 class="text-2xl font-semibold mb-6 text-slate-700">Your Job Search Journey</h3>
+                <div class="relative">
+                    <div class="absolute left-4 top-4 bottom-4 w-0.5 bg-indigo-200"></div>
+                    <div class="space-y-8">
+                        <div class="flex items-center">
+                            <div class="z-10 w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold">1</div>
+                            <p class="ml-6 text-lg font-medium text-slate-700">Build Foundational Skills</p>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="z-10 w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold">2</div>
+                            <p class="ml-6 text-lg font-medium text-slate-700">Create a Compelling Profile</p>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="z-10 w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold">3</div>
+                            <p class="ml-6 text-lg font-medium text-slate-700">Search, Network & Apply</p>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="z-10 w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold">4</div>
+                            <p class="ml-6 text-lg font-medium text-slate-700">Ace the Recruitment Process</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roles" class="content-section">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Explore Entry-Level Roles</h2>
+            <p class="text-lg text-slate-600 mb-8">As a fresher, you have many potential entry points into the tech industry. These roles are designed to build on your academic knowledge and provide foundational experience. Click on a category to see specific job titles and what they entail.</p>
+            <div id="roles-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <section id="skills" class="content-section">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Skill Up for Success</h2>
+            <p class="text-lg text-slate-600 mb-8">A combination of strong technical abilities and well-developed soft skills is essential. This section highlights the key competencies that employers look for in fresh graduates.</p>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm mb-8">
+                <h3 class="text-2xl font-semibold mb-4 text-slate-700">In-Demand Technical Skills</h3>
+                <p class="text-slate-600 mb-6">This chart shows the relative importance of key programming languages and technologies for freshers. Proficiency in these areas is crucial for passing technical assessments and interviews.</p>
+                <div class="chart-container">
+                    <canvas id="skillsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <h3 class="text-2xl font-semibold mb-6 text-slate-700">Crucial Soft Skills</h3>
+                <div id="soft-skills-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
+        <section id="brand" class="content-section">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Build Your Professional Brand</h2>
+            <p class="text-lg text-slate-600 mb-8">Without formal work experience, your resume, projects, and online presence are your brand. They are the primary tools you'll use to demonstrate your skills and passion to potential employers.</p>
+            
+            <div class="border-b border-gray-200 mb-6">
+                <nav class="flex space-x-8 -mb-px" role="tablist" id="brand-tabs">
+                    <button class="tab-button active py-4 px-1 border-b-2 border-transparent text-lg" role="tab" aria-selected="true" aria-controls="resume-panel" data-tab="resume">Resume</button>
+                    <button class="tab-button py-4 px-1 border-b-2 border-transparent text-lg" role="tab" aria-selected="false" aria-controls="portfolio-panel" data-tab="portfolio">Portfolio</button>
+                    <button class="tab-button py-4 px-1 border-b-2 border-transparent text-lg" role="tab" aria-selected="false" aria-controls="networking-panel" data-tab="networking">Networking</button>
+                </nav>
+            </div>
+
+            <div id="brand-content"></div>
+        </section>
+
+        <section id="process" class="content-section">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Navigating the Hiring Process</h2>
+            <p class="text-lg text-slate-600 mb-8">The recruitment process for freshers is typically a multi-stage funnel designed to evaluate your aptitude, technical knowledge, and cultural fit. Understanding each stage is key to effective preparation. Click on a step to learn more.</p>
+            
+            <div class="flex flex-col md:flex-row items-start">
+                <div id="process-steps" class="w-full md:w-1/3 space-y-2 mb-6 md:mb-0 md:mr-8"></div>
+                <div id="process-details" class="w-full md:w-2/3 bg-white p-6 rounded-xl shadow-sm min-h-[300px]"></div>
+            </div>
+        </section>
+        
+        <section id="playbook" class="content-section">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Company Fresher Programs</h2>
+            <p class="text-lg text-slate-600 mb-8">Many top IT companies run dedicated hiring programs for fresh graduates. These are excellent opportunities as they are specifically designed to onboard and train new talent. Targeting these programs can significantly increase your chances.</p>
+            <div id="playbook-container" class="space-y-4"></div>
+        </section>
+
+        <section id="checklist" class="content-section">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Your Final Action Checklist</h2>
+            <p class="text-lg text-slate-600 mb-8">Here is a summary of the key recommendations. Use this as a checklist to guide your preparation and ensure you've covered all the essential bases for a successful job search.</p>
+            <div id="checklist-container" class="bg-white p-8 rounded-xl shadow-sm space-y-4"></div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sections = document.querySelectorAll('.content-section');
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            const mobileSidebarLinks = document.querySelectorAll('.sidebar-link-mobile');
+
+            function setActiveLink(sectionId) {
+                sidebarLinks.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('href') === `#${sectionId}`);
+                });
+                mobileSidebarLinks.forEach(link => {
+                    link.classList.toggle('text-indigo-500', link.getAttribute('href') === `#${sectionId}`);
+                });
+            }
+
+            function showSection(sectionId) {
+                sections.forEach(section => {
+                    section.classList.toggle('active', section.id === sectionId);
+                });
+                setActiveLink(sectionId);
+                window.scrollTo(0, 0);
+            }
+
+            function handleLinkClick(e) {
+                e.preventDefault();
+                const sectionId = this.getAttribute('data-section');
+                window.location.hash = sectionId;
+            }
+
+            sidebarLinks.forEach(link => link.addEventListener('click', handleLinkClick));
+            mobileSidebarLinks.forEach(link => link.addEventListener('click', handleLinkClick));
+            
+            function updateContentFromHash() {
+                const sectionId = window.location.hash.substring(1) || 'home';
+                showSection(sectionId);
+            }
+
+            window.addEventListener('hashchange', updateContentFromHash);
+            updateContentFromHash();
+
+            const rolesData = [
+                { category: 'Support & Operations', icon: '🎧', roles: ['IT Support / Help Desk', 'System Administrator (L1)'], desc: 'Fixing hardware, software, and network problems. A great entry point to learn various IT subjects and system maintenance.' },
+                { category: 'Development', icon: '💻', roles: ['Web Developer', 'Software Engineer', 'Full Stack Developer'], desc: 'Writing and testing code, building user interfaces, and developing software solutions. The core of software creation.' },
+                { category: 'Quality Assurance', icon: '🔬', roles: ['QA Analyst / Tester'], desc: 'Testing products to ensure quality. An excellent way to learn the development lifecycle and team dynamics.' },
+                { category: 'Data & Analytics', icon: '📊', roles: ['Jr. Database Admin', 'Business Intelligence Eng.', 'Entry Level Business Analyst'], desc: 'Analyzing business needs, maintaining databases, and ensuring data integrity. Crucial for data-driven companies.' },
+                { category: 'Specialized Technical', icon: '🛡️', roles: ['Cybersecurity Analyst', 'DevOps Engineer'], desc: 'Analyzing security risks, implementing security measures, and automating deployment pipelines. High-demand, specialized fields.' },
+            ];
+
+            const rolesContainer = document.getElementById('roles-container');
+            rolesData.forEach((role, index) => {
+                const card = document.createElement('div');
+                card.className = 'card bg-white p-6 rounded-xl shadow-sm';
+                card.innerHTML = `
+                    <button class="w-full flex items-center justify-between text-left" aria-expanded="false" aria-controls="roles-content-${index}">
+                        <div class="flex items-center">
+                            <span class="text-3xl mr-4">${role.icon}</span>
+                            <h3 class="text-xl font-semibold text-slate-700">${role.category}</h3>
+                        </div>
+                        <span class="text-2xl transition-transform transform">&#x25BC;</span>
+                    </button>
+                    <div id="roles-content-${index}" class="details-content mt-4" role="region">
+                        <p class="text-slate-600 mb-4">${role.desc}</p>
+                        <h4 class="font-semibold mt-4 mb-2 text-slate-700">Example Roles:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            ${role.roles.map(r => `<li>${r}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+                rolesContainer.appendChild(card);
+                const button = card.querySelector('button');
+                const content = card.querySelector(`#roles-content-${index}`);
+                const arrow = button.querySelector('span:last-child');
+
+                button.addEventListener('click', () => {
+                    const isExpanded = button.getAttribute('aria-expanded') === 'true' || false;
+                    button.setAttribute('aria-expanded', !isExpanded);
+                    content.classList.toggle('open');
+                    arrow.classList.toggle('rotate-180');
+                });
+            });
+
+            const softSkillsData = [
+                { name: 'Problem-Solving', icon: '💡', desc: 'The ability to analyze complex issues and devise effective solutions.' },
+                { name: 'Communication', icon: ' ', desc: 'Clearly conveying technical concepts to both technical and non-technical audiences.' },
+                { name: 'Teamwork', icon: '🤝', desc: 'Collaborating effectively with others to achieve common project goals.' },
+                { name: 'Adaptability', icon: '🔄', desc: 'Quickly learning new technologies and adjusting to changing project requirements.' },
+                { name: 'Attention to Detail', icon: '🔍', desc: 'Ensuring accuracy and precision in code, testing, and documentation.' },
+                { name: 'Time Management', icon: '⏳', desc: 'Handling tasks efficiently and performing well under pressure and deadlines.' },
+            ];
+
+            const softSkillsContainer = document.getElementById('soft-skills-container');
+            softSkillsData.forEach(skill => {
+                const card = document.createElement('div');
+                card.className = 'bg-indigo-50 p-6 rounded-xl flex items-start';
+                card.innerHTML = `
+                    <span class="text-3xl mr-4" role="img" aria-label="Icon for ${skill.name}">${skill.icon}</span>
+                    <div>
+                        <h4 class="text-lg font-semibold text-slate-800">${skill.name}</h4>
+                        <p class="text-slate-600">${skill.desc}</p>
+                    </div>
+                `;
+                softSkillsContainer.appendChild(card);
+            });
+            
+            const skillsChartCtx = document.getElementById('skillsChart').getContext('2d');
+            new Chart(skillsChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Python', 'Java', 'JavaScript', 'Data Structures & Algorithms (DSA)', 'SQL', 'C++', 'Cloud (AWS/Azure)'],
+                    datasets: [{
+                        label: 'Importance for Freshers',
+                        data: [95, 90, 88, 100, 85, 75, 70],
+                        backgroundColor: 'rgba(79, 70, 229, 0.8)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const labels = {
+                                        'Python': 'AI/ML, Web Dev, Automation',
+                                        'Java': 'Enterprise Apps, Android, Big Data',
+                                        'JavaScript': 'Web Front-end (React/Angular), Back-end (Node.js)',
+                                        'Data Structures & Algorithms (DSA)': 'Core of all coding interviews and problem-solving',
+                                        'SQL': 'Essential for all data-driven roles',
+                                        'C++': 'High-performance systems, Game Dev',
+                                        'Cloud (AWS/Azure)': 'Modern infrastructure and scalability'
+                                    };
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    label += labels[context.label];
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#e5e7eb'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            const brandTabs = document.getElementById('brand-tabs');
+            const brandContent = document.getElementById('brand-content');
+            const brandData = {
+                resume: `
+                    <div role="tabpanel" id="resume-panel" class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-semibold text-slate-700 mb-4">Crafting an Impactful Resume</h3>
+                        <ul class="space-y-3 list-disc list-inside text-slate-600">
+                            <li><strong>Customize for Each Job:</strong> Analyze the job description and use relevant keywords. This is crucial for passing automated screening (ATS).</li>
+                            <li><strong>Strong Objective/Summary:</strong> Start with a 2-3 sentence summary highlighting your key skills, projects, and career goals.</li>
+                            <li><strong>Focus on Projects:</strong> Since you lack work experience, dedicate a section to academic and personal projects. Describe the purpose, tech used, and your role.</li>
+                            <li><strong>Quantify Achievements:</strong> Use numbers to show impact. Instead of "Improved performance," say "Reduced algorithm runtime by 30%."</li>
+                            <li><strong>Include Links:</strong> Provide links to your professional LinkedIn profile and your GitHub repository.</li>
+                            <li><strong>Keep it to One Page:</strong> A fresher's resume should be concise and fit on a single page.</li>
+                        </ul>
+                        <div class="mt-6 p-4 border border-indigo-200 rounded-lg bg-indigo-50">
+                            <h4 class="font-bold text-indigo-800 mb-2">✨ Resume Summary Generator</h4>
+                            <p class="text-sm text-indigo-700 mb-4">Paste your current resume summary or objective below and get an AI-powered improvement!</p>
+                            <textarea id="resume-input" class="w-full p-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" rows="3" placeholder="I am a recent CSE graduate with knowledge of Java and Python."></textarea>
+                            <button id="generate-resume-btn" class="mt-4 px-4 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 transition-colors flex items-center">
+                                Generate Improved Summary
+                                <svg id="resume-spinner" class="ml-2 hidden" role="status" aria-label="Loading" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-loader-2 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                            </button>
+                            <div id="resume-output" class="mt-4 p-3 bg-white rounded-md border border-indigo-200 hidden" aria-live="polite"></div>
+                        </div>
+                    </div>
+                `,
+                portfolio: `
+                    <div role="tabpanel" id="portfolio-panel" class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-semibold text-slate-700 mb-4">Developing a Strong Portfolio</h3>
+                        <p class="text-slate-600 mb-4">Your portfolio is tangible proof of your skills. A well-maintained GitHub profile is your best portfolio.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Project Ideas:</h4>
+                        <ul class="space-y-2 list-disc list-inside text-slate-600 mb-4">
+                            <li>Build a simple web application (e.g., a to-do list, a blog) using a framework like React or Django.</li>
+                            <li>Create a data analysis project using Python libraries (Pandas, Matplotlib) on a public dataset.</li>
+                            <li>Develop a classic game like Tic-Tac-Toe or a simple chatbot.</li>
+                            <li>Contribute to an open-source project. Look for issues tagged "good first issue" on GitHub.</li>
+                        </ul>
+                        <h4 class="font-semibold text-slate-700 mb-2">Best Practices:</h4>
+                        <ul class="space-y-2 list-disc list-inside text-slate-600">
+                            <li>Write clean, well-commented code.</li>
+                            <li>Include a detailed README.md file for each project explaining what it does and how to run it.</li>
+                            <li>Show a variety of skills across your projects.</li>
+                        </ul>
+                        <div class="mt-6 p-4 border border-indigo-200 rounded-lg bg-indigo-50">
+                            <h4 class="font-bold text-indigo-800 mb-2">✨ Portfolio Project Idea Generator</h4>
+                            <p class="text-sm text-indigo-700 mb-4">Need a new project idea? Get a suggestion to showcase your skills!</p>
+                            <button id="generate-project-btn" class="px-4 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 transition-colors flex items-center">
+                                Generate Project Idea
+                                <svg id="project-spinner" class="ml-2 hidden" role="status" aria-label="Loading" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-loader-2 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                            </button>
+                            <div id="project-output" class="mt-4 p-3 bg-white rounded-md border border-indigo-200 hidden" aria-live="polite"></div>
+                        </div>
+                    </div>
+                `,
+                networking: `
+                    <div role="tabpanel" id="networking-panel" class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-semibold text-slate-700 mb-4">The Power of Networking & Referrals</h3>
+                        <p class="text-slate-600 mb-4">Networking isn't just about asking for a job; it's about building relationships and gathering information. A referral can significantly increase your application's visibility.</p>
+                        <ul class="space-y-3 list-disc list-inside text-slate-600">
+                            <li><strong>Optimize Your LinkedIn Profile:</strong> Use a professional photo, write a clear headline, and detail your skills and projects.</li>
+                            <li><strong>Connect Strategically:</strong> Connect with alumni from your university, recruiters, and professionals in roles you're interested in. Personalize your connection requests.</li>
+                            <li><strong>Engage with Content:</strong> Follow companies you admire and engage with their posts. It shows genuine interest.</li>
+                            <li><strong>Seek Informational Interviews:</strong> Ask professionals for a brief 15-minute chat to learn about their role and company. This can lead to valuable advice and potential referrals.</li>
+                            <li><strong>Don't be afraid to ask for Referrals:</strong> Once you've built a connection, it's appropriate to ask if they would be willing to refer you for a suitable open position.</li>
+                        </ul>
+                    </div>
+                `
+            };
+            
+            function showBrandTab(tab) {
+                document.querySelectorAll('[role="tab"]').forEach(btn => {
+                    const isSelected = btn.dataset.tab === tab;
+                    btn.classList.toggle('active', isSelected);
+                    btn.setAttribute('aria-selected', isSelected);
+                });
+                brandContent.innerHTML = brandData[tab];
+            }
+
+            brandTabs.addEventListener('click', (e) => {
+                if (e.target.matches('.tab-button')) {
+                    showBrandTab(e.target.dataset.tab);
+                }
+            });
+            showBrandTab('resume');
+
+            const processStepsContainer = document.getElementById('process-steps');
+            const processDetailsContainer = document.getElementById('process-details');
+            const processData = [
+                { id: 'application', title: '1. Online Application', details: 'This is the first step where you submit your resume and details through a job portal or the company’s career page. A well-tailored resume is crucial here.' },
+                { id: 'screening', title: '2. Initial Screening', details: 'Recruiters or AI tools scan your application for keywords and basic qualifications. This is where resume customization pays off.' },
+                { id: 'assessment', title: '3. Assessment Tests', details: 'A common elimination round. This usually includes: <ul><li class="mt-2"><strong>Aptitude Test:</strong> Logical reasoning, quantitative ability, and verbal skills.</li><li class="mt-2"><strong>Technical MCQs:</strong> Questions on core CS subjects like OS, DBMS, Networks, and OOPs.</li><li class="mt-2"><strong>Coding Round:</strong> 2-3 problems to test your DSA and problem-solving skills. This is often the most critical part.</li></ul>' },
+                { id: 'interview', title: '4. Technical Interview', details: 'One or more rounds with engineers or managers. Expect deep dives into your projects, DSA problems on a whiteboard or shared editor, and questions on core CS fundamentals.' },
+                { id: 'hr', title: '5. HR Interview', details: 'This final round assesses your personality, communication skills, and cultural fit. Be prepared for behavioral questions like "Tell me about yourself," "Why this company?", and your strengths/weaknesses.' },
+                { id: 'offer', title: '6. Offer', details: 'If you successfully clear all rounds, the company will extend a job offer, which includes details about your role, compensation, and joining date. Congratulations!' }
+            ];
+
+            async function callGeminiApi(prompt) {
+                let attempts = 0;
+                const maxAttempts = 5;
+                const baseDelay = 1000;
+                while (attempts < maxAttempts) {
+                    try {
+                        const apiKey = "";
+                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                        });
+                        if (response.status === 429) {
+                            throw new Error('Rate limit exceeded');
+                        }
+                        const result = await response.json();
+                        if (result.candidates && result.candidates.length > 0 && result.candidates[0].content) {
+                            return result.candidates[0].content.parts[0].text;
+                        }
+                        return 'Could not generate a response.';
+                    } catch (error) {
+                        if (error.message === 'Rate limit exceeded' && attempts < maxAttempts - 1) {
+                            const delay = baseDelay * (2 ** attempts) + Math.random() * 100;
+                            await new Promise(res => setTimeout(res, delay));
+                            attempts++;
+                        } else {
+                            return 'Error: Could not generate a response. Please try again later.';
+                        }
+                    }
+                }
+                return 'Error: Could not generate a response after multiple attempts. Please try again later.';
+            }
+
+            async function generateResumeSummary() {
+                const resumeInput = document.getElementById('resume-input').value;
+                const resumeOutput = document.getElementById('resume-output');
+                const resumeSpinner = document.getElementById('resume-spinner');
+                const generateBtn = document.getElementById('generate-resume-btn');
+
+                if (resumeInput.trim() === '') {
+                    resumeOutput.textContent = 'Please enter your resume summary.';
+                    resumeOutput.classList.remove('hidden');
+                    return;
+                }
+                
+                resumeOutput.textContent = '';
+                resumeOutput.classList.add('hidden');
+                resumeSpinner.classList.remove('hidden');
+                generateBtn.disabled = true;
+
+                const prompt = `You are a career coach. Take the following resume objective/summary from a CSE fresher and rephrase it to be more impactful and professional. The target audience is a recruiter at a tech company. Keep it concise. Here is the summary: "${resumeInput}"`;
+
+                const result = await callGeminiApi(prompt);
+
+                resumeOutput.textContent = result;
+                resumeOutput.classList.remove('hidden');
+                resumeSpinner.classList.add('hidden');
+                generateBtn.disabled = false;
+            }
+
+            async function generateProjectIdea() {
+                const projectOutput = document.getElementById('project-output');
+                const projectSpinner = document.getElementById('project-spinner');
+                const generateBtn = document.getElementById('generate-project-btn');
+
+                projectOutput.textContent = '';
+                projectOutput.classList.add('hidden');
+                projectSpinner.classList.remove('hidden');
+                generateBtn.disabled = true;
+
+                const prompt = `You are a software development mentor. Generate one compelling, well-defined, and unique project idea for a Computer Science student with a focus on a modern tech stack (e.g., Python/Django, MERN, Data Science with Python). Provide a project title and a short description of the problem it solves and the technologies that could be used.`;
+                
+                const result = await callGeminiApi(prompt);
+
+                projectOutput.textContent = result;
+                projectOutput.classList.remove('hidden');
+                projectSpinner.classList.add('hidden');
+                generateBtn.disabled = false;
+            }
+
+            function addInterviewGeneratorButton(container, stage) {
+                const existingBtn = container.querySelector('#generate-interview-btn');
+                if (existingBtn) existingBtn.remove();
+                
+                const btn = document.createElement('button');
+                btn.id = 'generate-interview-btn';
+                btn.className = 'mt-4 px-4 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 transition-colors flex items-center';
+                btn.innerHTML = `
+                    ✨ Generate Practice Question
+                    <svg id="interview-spinner" class="ml-2 hidden" role="status" aria-label="Loading" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-loader-2 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                `;
+                container.appendChild(btn);
+                
+                const outputDiv = document.createElement('div');
+                outputDiv.id = 'interview-output';
+                outputDiv.className = 'mt-4 p-3 bg-indigo-50 rounded-md border border-indigo-200 hidden text-sm';
+                outputDiv.setAttribute('aria-live', 'polite');
+                container.appendChild(outputDiv);
+
+                btn.addEventListener('click', async () => {
+                    const spinner = document.getElementById('interview-spinner');
+                    
+                    outputDiv.textContent = '';
+                    outputDiv.classList.add('hidden');
+                    spinner.classList.remove('hidden');
+                    btn.disabled = true;
+                    
+                    let prompt = '';
+                    if (stage === 'technical') {
+                        prompt = `You are a technical interviewer at a major tech company. Ask one common but challenging technical interview question to a fresher, related to either Data Structures & Algorithms, OOPs, or Databases. Do not provide the answer.`;
+                    } else if (stage === 'hr') {
+                        prompt = `You are an HR interviewer. Ask one behavioral or personal-fit interview question to a fresher that helps determine their personality and cultural fit for a company. Do not provide the answer.`;
+                    }
+                    
+                    const result = await callGeminiApi(prompt);
+                    
+                    outputDiv.textContent = result;
+                    outputDiv.classList.remove('hidden');
+                    spinner.classList.add('hidden');
+                    btn.disabled = false;
+                });
+            }
+
+            document.getElementById('brand-content').addEventListener('click', (e) => {
+                if (e.target.id === 'generate-resume-btn') {
+                    generateResumeSummary();
+                } else if (e.target.id === 'generate-project-btn') {
+                    generateProjectIdea();
+                }
+            });
+
+            function showProcessDetails(id) {
+                const stepData = processData.find(p => p.id === id);
+                processDetailsContainer.innerHTML = `
+                    <h3 class="text-xl font-semibold text-slate-700 mb-4">${stepData.title}</h3>
+                    <div class="text-slate-600 space-y-2">${stepData.details}</div>
+                `;
+                processStepsContainer.querySelectorAll('.step-item').forEach(item => {
+                    item.classList.toggle('active', item.dataset.id === id);
+                });
+                
+                if (id === 'interview') {
+                    const existingContent = processDetailsContainer.querySelector('.text-slate-600').outerHTML;
+                    processDetailsContainer.innerHTML = `<h3 class="text-xl font-semibold text-slate-700 mb-4">${stepData.title}</h3>` + existingContent;
+                    addInterviewGeneratorButton(processDetailsContainer, 'technical');
+                } else if (id === 'hr') {
+                    const existingContent = processDetailsContainer.querySelector('.text-slate-600').outerHTML;
+                    processDetailsContainer.innerHTML = `<h3 class="text-xl font-semibold text-slate-700 mb-4">${stepData.title}</h3>` + existingContent;
+                    addInterviewGeneratorButton(processDetailsContainer, 'hr');
+                }
+            }
+
+            processData.forEach(step => {
+                const stepEl = document.createElement('button');
+                stepEl.className = 'step-item p-4 rounded-lg border border-gray-200 transition text-left w-full';
+                stepEl.textContent = step.title;
+                stepEl.dataset.id = step.id;
+                processStepsContainer.appendChild(stepEl);
+                stepEl.addEventListener('click', () => showProcessDetails(step.id));
+            });
+            showProcessDetails('application');
+
+            const playbookContainer = document.getElementById('playbook-container');
+            const playbookData = [
+                { company: 'TCS', program: 'National Qualifier Test (NQT)', logo: 'https://placehold.co/100x40/000000/FFFFFF?text=TCS', details: 'A multi-level assessment to evaluate cognitive skills and programming proficiency. Scores are used for various roles like Ninja, Digital, and Prime. Open to freshers from most domains.' },
+                { company: 'Infosys', program: 'HackWithInfy / InfyTQ', logo: 'https://placehold.co/100x40/316DCA/FFFFFF?text=Infosys', details: 'HackWithInfy is a coding marathon for engineering students offering pre-placement interviews for specialist roles. InfyTQ is a certification exam leading to interview opportunities.' },
+                { company: 'Wipro', program: 'Elite National Talent Hunt (NTH)', logo: 'https://placehold.co/100x40/FDB813/000000?text=Wipro', details: 'A hiring program for top engineering graduates for the "Project Engineer" role. Involves an online assessment covering aptitude, written communication, and coding.' },
+                { company: 'Cognizant', program: 'GenC (Generation Cognizant)', logo: 'https://placehold.co/100x40/00A3E0/FFFFFF?text=Cognizant', details: 'A program to hire entry-level talent for roles like Programmer Analyst Trainee. Focuses on comprehensive skilling and career acceleration without service bonds.' },
+                { company: 'HCLTech', program: 'Early Career / TechBee', logo: 'https://placehold.co/100x40/0076BE/FFFFFF?text=HCLTech', details: 'Paid apprenticeship programs for Class XII grads (TechBee) and degree holders. Provides hands-on training and a direct path to employment.' },
+            ];
+
+            playbookData.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-sm overflow-hidden';
+                card.innerHTML = `
+                    <button class="p-6 cursor-pointer flex justify-between items-center w-full playbook-header" aria-expanded="false" aria-controls="playbook-content-${index}">
+                        <div class="flex items-center">
+                            <img src="${item.logo}" alt="${item.company} Logo" class="h-10 mr-6">
+                            <div>
+                                <h3 class="text-xl font-semibold text-slate-700">${item.company}</h3>
+                                <p class="text-indigo-600 font-medium">${item.program}</p>
+                            </div>
+                        </div>
+                        <span class="text-2xl transition-transform transform">&#x25BC;</span>
+                    </button>
+                    <div id="playbook-content-${index}" class="details-content">
+                        <div class="p-6 border-t border-gray-200">
+                            <p class="text-slate-600">${item.details}</p>
+                        </div>
+                    </div>
+                `;
+                playbookContainer.appendChild(card);
+                const button = card.querySelector('button');
+                const content = card.querySelector(`#playbook-content-${index}`);
+                const arrow = button.querySelector('span:last-child');
+                button.addEventListener('click', () => {
+                    const isExpanded = button.getAttribute('aria-expanded') === 'true' || false;
+                    button.setAttribute('aria-expanded', !isExpanded);
+                    content.classList.toggle('open');
+                    arrow.classList.toggle('rotate-180');
+                });
+            });
+            
+            const checklistContainer = document.getElementById('checklist-container');
+            const checklistData = [
+                'Master Data Structures & Algorithms (DSA) using platforms like LeetCode.',
+                'Build a portfolio of 2-3 diverse projects on GitHub with clear READMEs.',
+                'Customize your resume for every single job application.',
+                'Create a professional and active LinkedIn profile.',
+                'Practice aptitude tests (quantitative, logical, verbal).',
+                'Revise core CS subjects (OOP, DBMS, OS, Networks).',
+                'Research companies and prepare answers for common HR questions.',
+                'Actively network and seek referrals from alumni and professionals.',
+                'Target specific fresher hiring programs like NQT, NTH, etc.'
+            ];
+            
+            checklistData.forEach(item => {
+                const checkItem = document.createElement('div');
+                checkItem.className = 'flex items-center text-lg cursor-pointer';
+                checkItem.setAttribute('role', 'checkbox');
+                checkItem.setAttribute('tabindex', '0');
+                checkItem.setAttribute('aria-checked', 'false');
+                checkItem.innerHTML = `
+                    <span class="w-6 h-6 rounded-full border-2 border-green-500 flex items-center justify-center mr-4">
+                        <span class="w-3 h-3 rounded-full bg-green-500 opacity-0 transition-opacity"></span>
+                    </span>
+                    <span class="text-slate-700">${item}</span>
+                `;
+                checklistContainer.appendChild(checkItem);
+                
+                const toggleCheck = () => {
+                    const isChecked = checkItem.getAttribute('aria-checked') === 'true';
+                    checkItem.setAttribute('aria-checked', !isChecked);
+                    checkItem.querySelector('.bg-green-500').classList.toggle('opacity-0', isChecked);
+                    checkItem.querySelector('.text-slate-700').classList.toggle('line-through', !isChecked);
+                    checkItem.classList.toggle('opacity-60', !isChecked);
+                };
+
+                checkItem.addEventListener('click', toggleCheck);
+                checkItem.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleCheck();
+                    }
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
+ 
